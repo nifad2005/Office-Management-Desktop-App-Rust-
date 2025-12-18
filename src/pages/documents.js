@@ -2,9 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { readBinaryFile, writeBinaryFile, removeFile, exists, createDir } from '@tauri-apps/api/fs';
 import { appDataDir } from '@tauri-apps/api/path';
 import { open as openFile } from '@tauri-apps/plugin-opener';
-import { open as openDialog } from '@tauri-apps/plugin-dialog';
 
 const uploadBtn = document.getElementById('upload-file-btn');
+const fileInput = document.getElementById('file-upload-input');
 const tableBody = document.getElementById('document-table-body');
 
 // --- Helper Functions ---
@@ -38,20 +38,14 @@ async function listDocuments() {
     }
 }
 
-async function uploadFiles() {
-    const selected = await openDialog({
-        multiple: true,
-        directory: false,
-    });
-
-    if (!selected) return;
+async function uploadFiles(files) {
+    if (!files || files.length === 0) return;
     
     const documentsDir = await getDocumentsDir();
 
-    const uploadPromises = selected.map(async (filePath) => {
-        const contents = await readBinaryFile(filePath.path);
-        const fileName = filePath.name;
-        const destinationPath = `${documentsDir}\${fileName}`;
+    const uploadPromises = Array.from(files).map(async (file) => {
+        const contents = await file.arrayBuffer();
+        const destinationPath = `${documentsDir}\${file.name}`;
         return writeBinaryFile(destinationPath, contents);
     });
 
@@ -114,7 +108,13 @@ function renderDocuments(documents) {
 
 // --- Event Listeners ---
 
-uploadBtn.addEventListener('click', uploadFiles);
+uploadBtn.addEventListener('click', () => {
+    fileInput.click();
+});
+
+fileInput.addEventListener('change', (e) => {
+    uploadFiles(e.target.files);
+});
 
 tableBody.addEventListener('click', (e) => {
     const target = e.target;

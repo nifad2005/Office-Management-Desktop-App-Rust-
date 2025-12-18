@@ -1,2 +1,18 @@
-<h1>📈 Reports & Analytics</h1>
-<p>View your reports and analytics here.</p>
+<link rel="stylesheet" href="/src/pages/reports.css" />
+
+<div class="header">
+  <h1>📈 Reports & Analytics</h1>
+</div>
+
+<div class="reports-grid">
+  <div class="chart-container">
+    <h2>Task Status Distribution</h2>
+    <canvas id="task-status-chart"></canvas>
+  </div>
+  <div class="chart-container">
+    <h2>Productivity (Tasks Completed)</h2>
+    <canvas id="productivity-chart"></canvas>
+  </div>
+</div>
+
+<script type="module" src="/src/pages/reports.js"></script>

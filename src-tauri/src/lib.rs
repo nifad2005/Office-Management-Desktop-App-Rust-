@@ -3,6 +3,8 @@ use rusqlite::{Connection, Result};
 use std::sync::Mutex;
 use std::fs;
 use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+use std::collections::HashMap;
 
 // the state of our application
 pub struct AppState {
@@ -39,6 +41,31 @@ fn create_tasks_table(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+fn create_announcements_table(conn: &Connection) -> Result<()> {
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS announcements (
+            id INTEGER PRIMARY KEY,
+            title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        )",
+        [],
+    )?;
+    Ok(())
+}
+
+fn create_notes_table(conn: &Connection) -> Result<()> {
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS notes (
+            id INTEGER PRIMARY KEY,
+            content TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        )",
+        [],
+    )?;
+    Ok(())
+}
+
 
 #[derive(serde::Serialize, Clone)]
 struct Employee {
@@ -66,6 +93,21 @@ struct Document {
     file_type: String,
     size: u64,
     last_modified: u64,
+}
+
+#[derive(serde::Serialize, Clone)]
+struct Announcement {
+    id: i32,
+    title: String,
+    content: String,
+    created_at: i64,
+}
+
+#[derive(serde::Serialize, Clone)]
+struct Note {
+    id: i32,
+    content: String,
+    created_at: i64,
 }
 
 
@@ -175,7 +217,7 @@ fn list_documents(app: tauri::AppHandle) -> Result<Vec<Document>, String> {
         if path.is_file() {
             let metadata = fs::metadata(&path).map_err(|e| e.to_string())?;
             let file_name = path.file_name().unwrap().to_str().unwrap().to_string();
-            let file_type = path.extension().unwrap().to_str().unwrap().to_string();
+            let file_type = path.extension().unwrap_or_default().to_str().unwrap_or_default().to_string();
             
             documents.push(Document {
                 name: file_name,
@@ -187,6 +229,83 @@ fn list_documents(app: tauri::AppHandle) -> Result<Vec<Document>, String> {
     }
 
     Ok(documents)
+}
+
+#[tauri::command]
+fn add_announcement(title: String, content: String, state: State<'_, AppState>) -> Result<String, String> {
+    let db = state.db.lock().unwrap();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
+    db.execute(
+        "INSERT INTO announcements (title, content, created_at) VALUES (?1, ?2, ?3)",
+        &[&title, &content, &now.to_string()],
+    ).map_err(|e| e.to_string())?;
+    Ok("Announcement added".to_string())
+}
+
+#[tauri::command]
+fn get_announcements(state: State<'_, AppState>) -> Result<Vec<Announcement>, String> {
+    let db = state.db.lock().unwrap();
+    let mut stmt = db.prepare("SELECT id, title, content, created_at FROM announcements ORDER BY created_at DESC").map_err(|e| e.to_string())?;
+    let iter = stmt.query_map([], |row| {
+        Ok(Announcement {
+            id: row.get(0)?,
+            title: row.get(1)?,
+            content: row.get(2)?,
+            created_at: row.get(3)?,
+        })
+    }).map_err(|e| e.to_string())?;
+
+    let mut result = Vec::new();
+    for item in iter {
+        result.push(item.map_err(|e| e.to_string())?);
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+fn add_note(content: String, state: State<'_, AppState>) -> Result<String, String> {
+    let db = state.db.lock().unwrap();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
+    db.execute(
+        "INSERT INTO notes (content, created_at) VALUES (?1, ?2)",
+        &[&content, &now.to_string()],
+    ).map_err(|e| e.to_string())?;
+    Ok("Note added".to_string())
+}
+
+#[tauri::command]
+fn get_notes(state: State<'_, AppState>) -> Result<Vec<Note>, String> {
+    let db = state.db.lock().unwrap();
+    let mut stmt = db.prepare("SELECT id, content, created_at FROM notes ORDER BY created_at DESC").map_err(|e| e.to_string())?;
+    let iter = stmt.query_map([], |row| {
+        Ok(Note {
+            id: row.get(0)?,
+            content: row.get(1)?,
+            created_at: row.get(2)?,
+        })
+    }).map_err(|e| e.to_string())?;
+
+    let mut result = Vec::new();
+    for item in iter {
+        result.push(item.map_err(|e| e.to_string())?);
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+fn get_task_status_counts(state: State<'_, AppState>) -> Result<HashMap<String, i32>, String> {
+    let db = state.db.lock().unwrap();
+    let mut stmt = db.prepare("SELECT status, COUNT(*) FROM tasks GROUP BY status").map_err(|e| e.to_string())?;
+    let rows = stmt.query_map([], |row| {
+        Ok((row.get(0)?, row.get(1)?))
+    }).map_err(|e| e.to_string())?;
+
+    let mut counts = HashMap::new();
+    for row in rows {
+        let (status, count): (String, i32) = row.map_err(|e| e.to_string())?;
+        counts.insert(status, count);
+    }
+    Ok(counts)
 }
 
 
@@ -208,6 +327,8 @@ pub fn run() {
             let conn = Connection::open(&db_path).expect("failed to open database");
             create_employees_table(&conn).expect("failed to create employees table");
             create_tasks_table(&conn).expect("failed to create tasks table");
+            create_announcements_table(&conn).expect("failed to create announcements table");
+            create_notes_table(&conn).expect("failed to create notes table");
             app.manage(AppState {
                 db: Mutex::new(conn),
             });
@@ -220,7 +341,12 @@ pub fn run() {
             add_task,
             get_tasks,
             update_task_status,
-            list_documents
+            list_documents,
+            add_announcement,
+            get_announcements,
+            add_note,
+            get_notes,
+            get_task_status_counts
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
