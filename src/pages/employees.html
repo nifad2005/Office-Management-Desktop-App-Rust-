@@ -1,0 +1,51 @@
+<link rel="stylesheet" href="/src/pages/employees.css" />
+
+<div class="header">
+  <h1>👥 Employee Management</h1>
+  <button id="add-employee-btn" class="btn-primary">Add Employee</button>
+</div>
+
+<div class="employee-list">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Role</th>
+        <th>Department</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="employee-table-body">
+      <!-- Employee rows will be inserted here -->
+    </tbody>
+  </table>
+</div>
+
+<div id="add-employee-modal" class="modal">
+  <div class="modal-content">
+    <span class="close-btn">&times;</span>
+    <h2>Add New Employee</h2>
+    <form id="add-employee-form">
+      <div class="form-group">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" required>
+      </div>
+      <div class="form-group">
+        <label for="role">Role</label>
+        <input type="text" id="role" name="role" required>
+      </div>
+      <div class="form-group">
+        <label for="department">Department</label>
+        <input type="text" id="department" name="department" required>
+      </div>
+       <div class="form-group">
+        <label for="skills">Skills</label>
+        <input type="text" id="skills" name="skills" required>
+      </div>
+      <button type="submit" class="btn-primary">Save Employee</button>
+    </form>
+  </div>
+</div>
+
+<script type="module" src="/src/pages/employees.js"></script>

@@ -1,0 +1,28 @@
+<link rel="stylesheet" href="/src/pages/documents.css" />
+
+<div class="header">
+  <h1>📂 Document Management</h1>
+  <button id="upload-file-btn" class="btn-primary">Upload File</button>
+</div>
+
+<div class="document-list">
+  <table>
+    <thead>
+      <tr>
+        <th>File Name</th>
+        <th>Type</th>
+        <th>Size</th>
+        <th>Last Modified</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="document-table-body">
+      <!-- Document rows will be inserted here -->
+    </tbody>
+  </table>
+</div>
+
+<!-- Hidden file input for triggering upload -->
+<input type="file" id="file-upload-input" style="display: none;" multiple />
+
+<script type="module" src="/src/pages/documents.js"></script>
